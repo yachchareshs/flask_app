@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Launch EC2 Instance</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f4f4;
+      margin: 0;
+      padding: 20px;
+      text-align: center;
+    }
+    .container {
+      background: white;
+      padding: 30px;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+      max-width: 600px;
+      margin: auto;
+    }
+    h1 {
+      color: #333;
+    }
+    label {
+      font-weight: bold;
+      display: block;
+      margin-top: 15px;
+    }
+    select, input, button {
+      padding: 10px;
+      margin: 10px 0;
+      font-size: 16px;
+      width: 80%;
+    }
+    button {
+      background-color: #007bff;
+      color: white;
+      border: none;
+      cursor: pointer;
+      border-radius: 5px;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    #status, #terminateStatus {
+      margin-top: 20px;
+      font-weight: bold;
+      color: green;
+    }
+    img {
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <img src="https://a0.awsstatic.com/libra-css/images/logos/aws_logo_smile_1200x630.png" alt="AWS Banner">
+    <h1>Launch an EC2 Instance</h1>
+
+    <label for="region">Select Region:</label>
+    <select id="region">
+      <option value="us-east-1">US East (N. Virginia)</option>
+      <option value="us-east-2">US East (Ohio)</option>
+      <option value="ap-south-1">Asia Pacific (Mumbai)</option>
+    </select>
+
+    <label for="instanceType">Choose Instance Type:</label>
+    <select id="instanceType" onchange="showMemory()">
+      <option value="t2.micro">t2.micro</option>
+      <option value="t3.medium">t3.medium</option>
+      <option value="t2.small">t2.small</option>
+    </select>
+
+    <label for="count">Number of Instances:</label>
+    <input type="number" id="count" value="1" min="1">
+
+    <p id="memoryInfo"></p>
+
+    <button onclick="launch()">Launch Instance</button>
+    <p id="status"></p>
+
+    <hr>
+
+    <h2>Terminate Instance</h2>
+    <input type="text" id="terminateId" placeholder="Enter Instance ID">
+    <select id="terminateRegion">
+      <option value="us-east-1">US East (N. Virginia)</option>
+      <option value="us-east-2">US East (Ohio)</option>
+      <option value="ap-south-1">Mumbai</option>
+    </select>
+    <button onclick="terminate()">Terminate Instance</button>
+    <p id="terminateStatus"></p>
+  </div>
+
+  <script>
+    console.log("Script loaded");
+
+    const memoryMap = {
+      "t2.micro": "1 GB",
+      "t3.medium": "4 GB",
+      "t2.small": "2 GB"
+    };
+
+    function showMemory() {
+      const type = document.getElementById('instanceType').value;
+      document.getElementById('memoryInfo').innerText = "Memory: " + memoryMap[type];
+    }
+
+    async function launch() {
+      console.log("Launch button clicked");
+
+      const region = document.getElementById('region').value;
+      const type = document.getElementById('instanceType').value;
+      const count = document.getElementById('count').value;
+
+      try {
+        const res = await fetch('/launch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ region, instance_type: type, count })
+        });
+
+        const data = await res.json();
+        if (data.instance_ids) {
+          document.getElementById('status').innerText = 'Launched instance(s): ' + data.instance_ids.join(', ');
+        } else {
+          document.getElementById('status').innerText = 'Error: ' + data.error;
+        }
+      } catch (err) {
+        console.error("Launch error:", err);
+        document.getElementById('status').innerText = 'Error launching instance.';
+      }
+    }
+
+    async function terminate() {
+      console.log("Terminate button clicked");
+
+      const region = document.getElementById('terminateRegion').value;
+      const instance_id = document.getElementById('terminateId').value;
+
+      try {
+        const res = await fetch('/terminate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ region, instance_id })
+        });
+
+        const data = await res.json();
+        if (data.status) {
+          document.getElementById('terminateStatus').innerText = data.status;
+        } else {
+          document.getElementById('terminateStatus').innerText = 'Error: ' + data.error;
+        }
+      } catch (err) {
+        console.error("Terminate error:", err);
+        document.getElementById('terminateStatus').innerText = 'Error terminating instance.';
+      }
+    }
+
+    showMemory(); // initialize memory display
+  </script>
+</body>
+</html>
+
